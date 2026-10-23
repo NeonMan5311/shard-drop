@@ -38,7 +38,6 @@ export async function createTorrent(req, res) {
         chunkSize,
         numChunks,
         chunkHashes: chunkHashes.map((h) => h.toLowerCase()),
-        uploader,
         uploaderName,
       });
       await torrent.save();
@@ -64,7 +63,6 @@ export async function createTorrent(req, res) {
         chunkSize,
         numChunks,
         chunkHashes: chunkHashes.map((h) => h.toLowerCase()),
-        uploader,
         uploaderName,
         createdAt: new Date(),
       };

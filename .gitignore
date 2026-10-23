@@ -59,3 +59,10 @@ coverage/
 ehthumbs.db
 Thumbs.db
 [Dd]esktop.ini
+
+# Agent & AI tool configurations
+.agent
+.agent/
+.agents
+.agents/
+
