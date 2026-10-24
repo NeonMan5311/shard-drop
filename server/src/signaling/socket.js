@@ -16,8 +16,10 @@ export function initSocketServer(io) {
       socket.join(`swarm:${hash}`);
 
       // Register newcomer in the tracker
-      swarmStore.addPeer(hash, socket.id, isSeeder);
-      console.log(`[Tracker] Peer ${socket.id} joined swarm ${hash.slice(0, 8)} (isSeeder: ${isSeeder}, existing peers: ${existingPeers.length})`);
+      swarmStore.addPeer(hash, socket.id, Boolean(isSeeder));
+      console.log(
+        `[Tracker] Peer ${socket.id} joined swarm ${hash.slice(0, 8)} (isSeeder: ${isSeeder}, existing peers: ${existingPeers.length})`
+      );
 
       // Reply to newcomer with existing peers
       socket.emit("peers", {
@@ -32,9 +34,13 @@ export function initSocketServer(io) {
         isSeeder: Boolean(isSeeder),
       });
 
-      // Broadcast updated stats to all swarm members
+      // Broadcast updated stats to all swarm members & globally to catalogue
       const stats = swarmStore.getSwarmStats(hash);
       io.to(`swarm:${hash}`).emit("swarm-stats", {
+        infoHash: hash,
+        ...stats,
+      });
+      io.emit("swarm-stats", {
         infoHash: hash,
         ...stats,
       });
@@ -57,20 +63,29 @@ export function initSocketServer(io) {
       if (!infoHash) return;
       const hash = infoHash.toLowerCase();
 
-      const updated = swarmStore.updatePeerStatus(hash, socket.id, isSeeder);
-      if (updated) {
-        console.log(`[Tracker] Peer ${socket.id} status changed in ${hash.slice(0, 8)} (isSeeder: ${isSeeder})`);
-        const stats = swarmStore.getSwarmStats(hash);
-        io.to(`swarm:${hash}`).emit("peer-status", {
-          infoHash: hash,
-          socketId: socket.id,
-          isSeeder: Boolean(isSeeder),
-        });
-        io.to(`swarm:${hash}`).emit("swarm-stats", {
-          infoHash: hash,
-          ...stats,
-        });
+      let updated = swarmStore.updatePeerStatus(hash, socket.id, isSeeder);
+      if (!updated) {
+        swarmStore.addPeer(hash, socket.id, Boolean(isSeeder));
+        socket.join(`swarm:${hash}`);
       }
+
+      console.log(
+        `[Tracker] Peer ${socket.id} status changed in ${hash.slice(0, 8)} (isSeeder: ${isSeeder})`
+      );
+      const stats = swarmStore.getSwarmStats(hash);
+      io.to(`swarm:${hash}`).emit("peer-status", {
+        infoHash: hash,
+        socketId: socket.id,
+        isSeeder: Boolean(isSeeder),
+      });
+      io.to(`swarm:${hash}`).emit("swarm-stats", {
+        infoHash: hash,
+        ...stats,
+      });
+      io.emit("swarm-stats", {
+        infoHash: hash,
+        ...stats,
+      });
     });
 
     // 4. Leave specific swarm
@@ -89,6 +104,10 @@ export function initSocketServer(io) {
 
       const stats = swarmStore.getSwarmStats(hash);
       io.to(`swarm:${hash}`).emit("swarm-stats", {
+        infoHash: hash,
+        ...stats,
+      });
+      io.emit("swarm-stats", {
         infoHash: hash,
         ...stats,
       });
@@ -116,6 +135,10 @@ export function initSocketServer(io) {
 
         const stats = swarmStore.getSwarmStats(hash);
         io.to(`swarm:${hash}`).emit("swarm-stats", {
+          infoHash: hash,
+          ...stats,
+        });
+        io.emit("swarm-stats", {
           infoHash: hash,
           ...stats,
         });

@@ -1,21 +1,29 @@
 import React from "react";
 import { Search, X } from "lucide-react";
 
-export default function SearchBar({ value, onChange, onClear, placeholder = "Search torrents by filename..." }) {
+export default function SearchBar({
+  value,
+  onChange,
+  onClear,
+  placeholder = "Search files by name or hash...",
+  style = {},
+}) {
   return (
-    <div style={{
-      position: "relative",
-      width: "100%",
-      maxWidth: "500px",
-    }}>
+    <div
+      style={{
+        position: "relative",
+        width: "100%",
+        display: "flex",
+        alignItems: "center",
+        ...style,
+      }}
+    >
       <Search
-        size={18}
+        size={15}
         color="var(--text-dim)"
         style={{
           position: "absolute",
-          left: "14px",
-          top: "50%",
-          transform: "translateY(-50%)",
+          left: "10px",
           pointerEvents: "none",
         }}
       />
@@ -26,41 +34,43 @@ export default function SearchBar({ value, onChange, onClear, placeholder = "Sea
         placeholder={placeholder}
         style={{
           width: "100%",
-          padding: "0.75rem 2.5rem 0.75rem 2.6rem",
-          background: "var(--bg-input)",
-          border: "1px solid var(--border-color)",
-          borderRadius: "var(--radius-md)",
+          padding: "0.45rem 2rem 0.45rem 2rem",
+          background: "var(--bg-surface)",
+          border: "1px solid var(--border-light)",
+          borderRadius: "var(--radius-sm)",
           color: "var(--text-main)",
-          fontSize: "0.9rem",
+          fontSize: "0.82rem",
           outline: "none",
-          transition: "border-color 0.2s ease, box-shadow 0.2s ease",
+          transition: "border-color 150ms ease, box-shadow 150ms ease",
         }}
         onFocus={(e) => {
-          e.target.style.borderColor = "var(--accent-cyan)";
-          e.target.style.boxShadow = "0 0 12px rgba(0, 242, 254, 0.2)";
+          e.target.style.borderColor = "var(--border-focus)";
         }}
         onBlur={(e) => {
-          e.target.style.borderColor = "var(--border-color)";
-          e.target.style.boxShadow = "none";
+          e.target.style.borderColor = "var(--border-light)";
         }}
       />
       {value && (
         <button
+          type="button"
           onClick={onClear}
+          aria-label="Clear search"
           style={{
             position: "absolute",
-            right: "12px",
-            top: "50%",
-            transform: "translateY(-50%)",
-            background: "none",
+            right: "8px",
+            background: "transparent",
             border: "none",
             color: "var(--text-dim)",
             cursor: "pointer",
             display: "flex",
             alignItems: "center",
+            padding: "2px",
+            borderRadius: "50%",
           }}
+          onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-main)")}
+          onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-dim)")}
         >
-          <X size={16} />
+          <X size={14} />
         </button>
       )}
     </div>

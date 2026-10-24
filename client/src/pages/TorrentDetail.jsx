@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
+import { io } from "socket.io-client";
 import { fetchTorrentByHash } from "../api/torrents.js";
 import { useTransfers } from "../context/TransferContext.jsx";
 import ProgressBar from "../components/ProgressBar.jsx";
@@ -15,6 +16,7 @@ import {
   Copy,
   Check,
   ArrowLeft,
+  Users,
 } from "lucide-react";
 
 function formatBytes(bytes) {
@@ -33,6 +35,7 @@ export default function TorrentDetail() {
   const activeTransfer = transfers[normalizedHash];
 
   const [torrent, setTorrent] = useState(null);
+  const [liveStats, setLiveStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState(null);
@@ -53,6 +56,20 @@ export default function TorrentDetail() {
       }
     }
     loadData();
+
+    // Listen to real-time swarm updates
+    const serverUrl = import.meta.env.VITE_API_URL || "http://localhost:5000";
+    const socket = io(serverUrl, { transports: ["websocket", "polling"] });
+
+    socket.on("swarm-stats", (stats) => {
+      if (stats.infoHash?.toLowerCase() === normalizedHash) {
+        setLiveStats(stats);
+      }
+    });
+
+    return () => {
+      socket.disconnect();
+    };
   }, [normalizedHash]);
 
   const handleStartDownload = async () => {
@@ -128,14 +145,40 @@ export default function TorrentDetail() {
           gap: "1rem",
         }}>
           <div style={{ flex: "1 1 300px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", marginBottom: "0.5rem" }}>
-              <span className="badge badge-seeder">
-                {torrent.seeders || 0} {(torrent.seeders === 1) ? "seeder" : "seeders"}
-              </span>
-              <span className="badge">
-                {torrent.leechers || 0} {(torrent.leechers === 1) ? "leecher" : "leechers"}
-              </span>
-            </div>
+            {(() => {
+              const isLocalSeeder = Boolean(activeTransfer?.progress?.isSeeder);
+              const isLocalConnected = Boolean(activeTransfer);
+
+              const seedersCount =
+                liveStats?.seeders ??
+                (activeTransfer?.progress?.swarmStats?.seeders ??
+                  Math.max(torrent?.seeders || 0, isLocalSeeder ? 1 : 0));
+
+              const leechersCount =
+                liveStats?.leechers ??
+                (activeTransfer?.progress?.swarmStats?.leechers ??
+                  (torrent?.leechers || 0));
+
+              const totalPeersCount =
+                liveStats?.total ??
+                (activeTransfer?.progress?.swarmStats?.total ??
+                  Math.max(
+                    torrent?.totalPeers || 0,
+                    seedersCount + leechersCount,
+                    isLocalConnected ? 1 : 0
+                  ));
+
+              return (
+                <div style={{ display: "flex", alignItems: "center", gap: "0.4rem", marginBottom: "0.5rem" }}>
+                  <span className="badge badge-seeder">
+                    {seedersCount} {seedersCount === 1 ? "seeder" : "seeders"}
+                  </span>
+                  <span className={`badge ${leechersCount > 0 ? "badge-leecher" : ""}`}>
+                    {leechersCount} {leechersCount === 1 ? "leecher" : "leechers"}
+                  </span>
+                </div>
+              );
+            })()}
 
             <h1 style={{
               fontSize: "1.25rem",

@@ -1,9 +1,12 @@
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useTransfers } from "../context/TransferContext.jsx";
+import { useTheme } from "../context/ThemeContext.jsx";
+import { Moon, Sun } from "lucide-react";
 
 export default function Navbar() {
   const { transfers } = useTransfers();
+  const { theme, toggleTheme } = useTheme();
   const location = useLocation();
 
   const activeCount = Object.keys(transfers).length;
@@ -14,9 +17,10 @@ export default function Navbar() {
       position: "sticky",
       top: 0,
       zIndex: 50,
-      backgroundColor: "rgba(255, 255, 255, 0.88)",
+      backgroundColor: "var(--navbar-bg)",
       backdropFilter: "blur(8px)",
       borderBottom: "1px solid var(--border-light)",
+      transition: "background-color 200ms ease, border-color 200ms ease",
     }}>
       <div className="container" style={{
         display: "flex",
@@ -46,7 +50,7 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Navigation Links */}
+        {/* Navigation Links + Theme Toggle */}
         <nav style={{ display: "flex", alignItems: "center", gap: "1.25rem" }}>
           <Link
             to="/"
@@ -108,7 +112,7 @@ export default function Navbar() {
             {activeCount > 0 && (
               <span style={{
                 background: "var(--text-main)",
-                color: "#ffffff",
+                color: "var(--bg-canvas)",
                 fontSize: "0.68rem",
                 fontWeight: "600",
                 padding: "0 5px",
@@ -119,6 +123,16 @@ export default function Navbar() {
               </span>
             )}
           </Link>
+
+          {/* Dark Mode Toggle */}
+          <button
+            className="theme-toggle"
+            onClick={toggleTheme}
+            title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          >
+            {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+          </button>
         </nav>
       </div>
     </header>

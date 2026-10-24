@@ -95,11 +95,11 @@ export default function ProgressBar({ progress, onSaveFile }) {
 
         <div style={{ background: "var(--bg-subtle)", padding: "0.6rem 0.75rem", borderRadius: "var(--radius-sm)", border: "1px solid var(--border-light)" }}>
           <div style={{ fontSize: "0.72rem", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "0.3rem" }}>
-            <Users size={12} color="var(--text-dim)" />
-            WebRTC Peers
+            <ArrowDown size={12} color="var(--text-dim)" />
+            Leechers
           </div>
           <div style={{ fontSize: "0.88rem", fontWeight: 600, fontFamily: "var(--font-mono)", marginTop: "2px" }}>
-            {connectedPeers} active
+            {progress.swarmStats?.leechers ?? (isSeeder ? connectedPeers : 1)} downloading
           </div>
         </div>
 

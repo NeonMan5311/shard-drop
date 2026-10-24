@@ -108,7 +108,7 @@ export default function TorrentCard({ torrent }) {
             </div>
             <div style={{
               height: "6px",
-              background: "rgba(255, 255, 255, 0.08)",
+              background: "var(--bg-muted)",
               borderRadius: "4px",
               overflow: "hidden",
             }}>

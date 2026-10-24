@@ -31,7 +31,7 @@ export default function ChunkMap({ bitfield = [], numChunks = 0 }) {
               width: "8px",
               height: "8px",
               borderRadius: "2px",
-              background: "#18181b",
+              background: "var(--chunk-verified)",
             }} />
             <span style={{ color: "var(--text-muted)" }}>Verified</span>
           </div>
@@ -40,8 +40,8 @@ export default function ChunkMap({ bitfield = [], numChunks = 0 }) {
               width: "8px",
               height: "8px",
               borderRadius: "2px",
-              background: "#ffffff",
-              border: "1px solid #d4d4d8",
+              background: "var(--chunk-pending-bg)",
+              border: "1px solid var(--chunk-pending-border)",
             }} />
             <span style={{ color: "var(--text-dim)" }}>Pending</span>
           </div>
@@ -73,8 +73,8 @@ export default function ChunkMap({ bitfield = [], numChunks = 0 }) {
               style={{
                 aspectRatio: "1",
                 borderRadius: "1.5px",
-                backgroundColor: isHave ? "#18181b" : "#ffffff",
-                border: isHave ? "1px solid #18181b" : "1px solid #e4e4e7",
+                backgroundColor: isHave ? "var(--chunk-verified)" : "var(--chunk-pending-bg)",
+                border: isHave ? "1px solid var(--chunk-verified)" : "1px solid var(--chunk-pending-border)",
                 cursor: "pointer",
                 transition: "transform 80ms ease",
                 transform: hoveredIndex === i ? "scale(1.3)" : "scale(1)",

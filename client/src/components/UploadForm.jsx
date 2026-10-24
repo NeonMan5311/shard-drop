@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { UploadCloud, File, AlertCircle, Loader2 } from "lucide-react";
+import { UploadCloud, AlertCircle, Loader2, X } from "lucide-react";
 import { useTransfers } from "../context/TransferContext.jsx";
 
 function formatBytes(bytes) {
@@ -47,6 +47,24 @@ export default function UploadForm() {
     }
   };
 
+  const generateTestPayload = (name, size) => {
+    // Generate real in-memory file for fast zero-file testing
+    const buffer = new Uint8Array(size);
+    // Add distinct non-zero content for sha256 variation
+    for (let i = 0; i < Math.min(size, 512); i++) {
+      buffer[i] = (i % 251) + 1;
+    }
+    const file = new File([buffer], name, { type: "application/octet-stream" });
+    setSelectedFile(file);
+    setError(null);
+  };
+
+  const clearSelectedFile = () => {
+    setSelectedFile(null);
+    setError(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!selectedFile) return;
@@ -60,6 +78,9 @@ export default function UploadForm() {
         setHashProgress(percent);
       });
 
+      // Save to localStorage so download page can instantly offer the hash for testing
+      localStorage.setItem("torrent_last_test_hash", metadata.infoHash);
+
       // Navigate to the newly created torrent's swarm view
       navigate(`/torrent/${metadata.infoHash}`);
     } catch (err) {
@@ -69,8 +90,10 @@ export default function UploadForm() {
     }
   };
 
+  const chunkCount = selectedFile ? Math.ceil(selectedFile.size / (256 * 1024)) : 0;
+
   return (
-    <form onSubmit={handleSubmit} className="minimal-card" style={{ overflow: "hidden" }}>
+    <form onSubmit={handleSubmit} className="primary-modal">
       <input
         ref={fileInputRef}
         type="file"
@@ -79,23 +102,18 @@ export default function UploadForm() {
       />
 
       {/* Header */}
-      <div style={{
-        padding: "1.25rem 1.5rem",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center"
-      }}>
+      <div className="primary-modal-header">
         <div>
           <h1 style={{
             fontSize: "1.05rem",
-            fontWeight: 500,
+            fontWeight: 600,
             letterSpacing: "-0.01em",
             color: "var(--text-main)",
           }}>
             Seed a File
           </h1>
-          <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: "2px" }}>
-            Share directly from your browser memory over WebRTC.
+          <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: "2px" }}>
+            Share directly from browser memory over WebRTC mesh.
           </p>
         </div>
         <Link to="/download" className="btn" style={{ fontSize: "0.8rem" }}>
@@ -103,50 +121,129 @@ export default function UploadForm() {
         </Link>
       </div>
 
-      {/* Hairline Divider */}
-      <div style={{ borderBottom: "1px solid var(--border-light)" }} />
-
-      <div style={{ padding: "1.5rem" }}>
-        {/* Drag & Drop Zone */}
-        <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-          onClick={() => !isProcessing && fileInputRef.current?.click()}
-          style={{
-            border: `1px dashed ${isDragging ? "var(--text-main)" : "var(--border-light)"}`,
-            borderRadius: "var(--radius-md)",
-            padding: "2.5rem 1.25rem",
-            textAlign: "center",
-            background: isDragging ? "var(--bg-subtle)" : "transparent",
-            cursor: isProcessing ? "not-allowed" : "pointer",
-            transition: "all 120ms ease",
-            marginBottom: "1.25rem",
-          }}
-        >
-          <UploadCloud
-            size={36}
-            color={isDragging ? "var(--text-main)" : "var(--text-dim)"}
-            style={{ margin: "0 auto 0.75rem auto", display: "block" }}
-          />
-
-          <h3 style={{ fontSize: "0.95rem", fontWeight: 500, marginBottom: "0.25rem" }}>
-            {selectedFile ? selectedFile.name : "Choose a file or drop here"}
-          </h3>
-
-          <p style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>
-            {selectedFile
-              ? `${formatBytes(selectedFile.size)} • Ready to chunk and seed`
-              : "Sliced into 256 KB SHA-256 chunks"}
-          </p>
+      <div className="primary-modal-body" style={{ padding: "1.25rem 1.4rem", gap: "1rem" }}>
+        
+        {/* 1-Click Test Payloads */}
+        <div style={{
+          background: "var(--bg-subtle)",
+          border: "1px solid var(--border-light)",
+          borderRadius: "var(--radius-sm)",
+          padding: "0.65rem 0.85rem",
+        }}>
+          <div style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            fontSize: "0.72rem",
+            textTransform: "uppercase",
+            letterSpacing: "0.05em",
+            color: "var(--text-muted)",
+            marginBottom: "0.45rem",
+          }}>
+            <span>1-Click Test Payloads</span>
+            <span>Zero local files needed</span>
+          </div>
+          <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn"
+              disabled={isProcessing}
+              style={{ padding: "0.25rem 0.55rem", fontSize: "0.75rem", fontFamily: "var(--font-mono)" }}
+              onClick={() => generateTestPayload("test_document.txt", 256 * 1024)}
+            >
+              256 KB (1 piece)
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={isProcessing}
+              style={{ padding: "0.25rem 0.55rem", fontSize: "0.75rem", fontFamily: "var(--font-mono)" }}
+              onClick={() => generateTestPayload("sample_image.png", 1024 * 1024)}
+            >
+              1.0 MB (4 pieces)
+            </button>
+            <button
+              type="button"
+              className="btn"
+              disabled={isProcessing}
+              style={{ padding: "0.25rem 0.55rem", fontSize: "0.75rem", fontFamily: "var(--font-mono)" }}
+              onClick={() => generateTestPayload("dataset_video.mp4", 5 * 1024 * 1024)}
+            >
+              5.0 MB (20 pieces)
+            </button>
+          </div>
         </div>
+
+        {/* Selected File Card or Drag & Drop Zone */}
+        {selectedFile ? (
+          <div style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            padding: "0.85rem 1rem",
+            border: "1px solid var(--border-light)",
+            borderRadius: "var(--radius-sm)",
+            background: "var(--bg-surface)",
+          }}>
+            <div>
+              <div style={{ fontWeight: 500, fontSize: "0.88rem", wordBreak: "break-all" }}>
+                {selectedFile.name}
+              </div>
+              <div style={{ fontSize: "0.76rem", color: "var(--text-muted)", fontFamily: "var(--font-mono)", marginTop: "2px" }}>
+                {formatBytes(selectedFile.size)} • {chunkCount} {chunkCount === 1 ? "chunk" : "chunks"} (256 KB each)
+              </div>
+            </div>
+            {!isProcessing && (
+              <button
+                type="button"
+                className="btn"
+                style={{ padding: "0.3rem 0.55rem", fontSize: "0.75rem" }}
+                onClick={clearSelectedFile}
+                title="Remove file"
+              >
+                <X size={13} style={{ marginRight: "2px" }} />
+                Clear
+              </button>
+            )}
+          </div>
+        ) : (
+          <div
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onClick={() => !isProcessing && fileInputRef.current?.click()}
+            style={{
+              border: `1px dashed ${isDragging ? "var(--text-main)" : "var(--border-light)"}`,
+              borderRadius: "var(--radius-md)",
+              padding: "2.25rem 1.25rem",
+              textAlign: "center",
+              background: isDragging ? "var(--bg-subtle)" : "transparent",
+              cursor: isProcessing ? "not-allowed" : "pointer",
+              transition: "all 120ms ease",
+            }}
+          >
+            <UploadCloud
+              size={32}
+              color={isDragging ? "var(--text-main)" : "var(--text-dim)"}
+              style={{ margin: "0 auto 0.65rem auto", display: "block" }}
+            />
+
+            <h3 style={{ fontSize: "0.92rem", fontWeight: 500, marginBottom: "0.25rem" }}>
+              Choose a file or drop here
+            </h3>
+
+            <p style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
+              Browser slices file into 256 KB SHA-256 chunks
+            </p>
+          </div>
+        )}
 
         {/* Progress display during Web Worker hashing */}
         {isProcessing && (
-          <div style={{ marginBottom: "1.25rem" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.8rem", marginBottom: "0.4rem" }}>
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", marginBottom: "0.4rem" }}>
               <span style={{ color: "var(--text-main)", display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                <Loader2 size={14} style={{ animation: "spin 1s linear infinite" }} />
+                <Loader2 size={13} style={{ animation: "spin 1s linear infinite" }} />
                 Computing chunk hashes in worker...
               </span>
               <span style={{ fontFamily: "var(--font-mono)", fontWeight: 500 }}>
@@ -172,15 +269,14 @@ export default function UploadForm() {
         {error && (
           <div style={{
             padding: "0.75rem",
-            background: "#fef2f2",
-            border: "1px solid #fecaca",
+            background: "var(--error-bg)",
+            border: "1px solid var(--error-border)",
             borderRadius: "var(--radius-sm)",
             color: "var(--accent-red)",
             fontSize: "0.8rem",
             display: "flex",
             alignItems: "center",
             gap: "0.5rem",
-            marginBottom: "1.25rem",
           }}>
             <AlertCircle size={16} />
             {error}

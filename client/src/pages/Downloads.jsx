@@ -23,46 +23,31 @@ export default function Downloads() {
       minHeight: "calc(100vh - 110px)",
       padding: "2rem 1rem",
     }}>
-      <div
-        className="minimal-card"
-        style={{
-          width: "100%",
-          maxWidth: "480px",
-          overflow: "hidden",
-        }}
-      >
+      <div className="primary-modal">
         {/* Header */}
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          padding: "1.25rem 1.5rem",
-        }}>
+        <div className="primary-modal-header">
           <div>
             <h1 style={{
               fontSize: "1.05rem",
-              fontWeight: 500,
+              fontWeight: 600,
               letterSpacing: "-0.01em",
               color: "var(--text-main)",
             }}>
               Active Swarms
             </h1>
-            <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", marginTop: "2px" }}>
+            <p style={{ fontSize: "0.78rem", color: "var(--text-muted)", marginTop: "2px" }}>
               Transfers persist in this browser tab.
             </p>
           </div>
 
-          <Link to="/upload" className="btn" style={{ fontSize: "0.8rem" }}>
+          <Link to="/upload" className="btn btn-primary" style={{ fontSize: "0.8rem" }}>
             <Plus size={14} style={{ marginRight: "2px" }} />
             Seed
           </Link>
         </div>
 
-        {/* Hairline Divider */}
-        <div style={{ borderBottom: "1px solid var(--border-light)" }} />
-
         {/* Content */}
-        <div style={{ minHeight: "180px" }}>
+        <div className="primary-modal-body">
           {transferList.length === 0 ? (
             <div style={{ padding: "3rem 1.5rem", textAlign: "center" }}>
               <p style={{ fontSize: "0.88rem", color: "var(--text-muted)", marginBottom: "1rem" }}>
@@ -101,7 +86,7 @@ export default function Downloads() {
                           {isSeeder ? "Seeding" : "Downloading"}
                         </span>
                         <span style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
-                          {progress.connectedPeers} peers
+                          {progress.swarmStats?.leechers ?? (isSeeder ? progress.connectedPeers : 1)} leechers
                         </span>
                       </div>
 

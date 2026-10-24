@@ -78,18 +78,18 @@ export default function PeerList({ peers = [] }) {
                     {peer.peerId.slice(0, 8)}...
                   </span>
                   <span
-                    className={`badge ${isFullSeeder ? "badge-seeder" : ""}`}
+                    className={`badge ${isFullSeeder ? "badge-seeder" : "badge-leecher"}`}
                     style={{ fontSize: "0.68rem", padding: "1px 5px" }}
                   >
-                    {isFullSeeder ? "Seeder" : `${peer.percent}%`}
+                    {isFullSeeder ? "Seeder" : `Leecher (${peer.percent}%)`}
                   </span>
                   <span
                     style={{
                       fontSize: "0.65rem",
                       padding: "1px 4px",
                       borderRadius: "3px",
-                      background: peer.isDirect ? "#f4f4f5" : "#fef3c7",
-                      color: peer.isDirect ? "#52525b" : "#92400e",
+                      background: peer.isDirect ? "var(--peer-direct-bg)" : "var(--peer-relay-bg)",
+                      color: peer.isDirect ? "var(--peer-direct-color)" : "var(--peer-relay-color)",
                       border: "1px solid var(--border-light)",
                     }}
                   >

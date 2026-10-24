@@ -331,6 +331,12 @@ export class TransferManager {
     }
   }
 
+  handleSwarmStats(stats) {
+    this.swarmStats = stats;
+    this.emit("swarm-stats", stats);
+    this.emitProgress();
+  }
+
   async handleDownloadComplete() {
     this.connectionManager.announceStatus(true);
     const blob = await this.chunkStore.assembleBlob();
@@ -341,6 +347,13 @@ export class TransferManager {
   emitProgress() {
     const completedChunks = this.chunkStore.getCompletedCount();
     const percent = Math.min(100, Math.round((completedChunks / this.numChunks) * 100));
+    const isSeeder = this.chunkStore.isComplete();
+
+    const statsSeeders = Math.max(this.swarmStats?.seeders || 0, isSeeder ? 1 : 0);
+    const statsTotal = Math.max(
+      this.swarmStats?.total || 0,
+      this.connectionManager.getConnectedPeerIds().length + 1
+    );
 
     this.emit("progress", {
       infoHash: this.infoHash,
@@ -350,13 +363,17 @@ export class TransferManager {
       totalChunks: this.numChunks,
       percent,
       isComplete: completedChunks === this.numChunks,
-      isSeeder: this.chunkStore.isComplete(),
+      isSeeder,
       downloadedBytes: this.downloadedBytes,
       uploadedBytes: this.uploadedBytes,
       downSpeed: this.downSpeed,
       upSpeed: this.upSpeed,
       connectedPeers: this.connectionManager.getConnectedPeerIds().length,
-      swarmStats: this.swarmStats || { seeders: 0, leechers: 0 },
+      swarmStats: {
+        seeders: statsSeeders,
+        leechers: Math.max(0, statsTotal - statsSeeders),
+        total: statsTotal,
+      },
     });
   }
 

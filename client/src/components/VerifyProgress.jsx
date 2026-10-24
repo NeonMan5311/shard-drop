@@ -8,8 +8,8 @@ export default function VerifyProgress({ progress, result, error }) {
         marginTop: "0.75rem",
         padding: "0.75rem",
         borderRadius: "var(--radius-sm)",
-        background: "#fef2f2",
-        border: "1px solid #fecaca",
+        background: "var(--error-bg)",
+        border: "1px solid var(--error-border)",
         color: "var(--accent-red)",
         fontSize: "0.8rem",
         display: "flex",
@@ -30,9 +30,9 @@ export default function VerifyProgress({ progress, result, error }) {
         marginTop: "0.75rem",
         padding: "0.75rem",
         borderRadius: "var(--radius-sm)",
-        background: isFull ? "#f0fdf4" : "#fffbeb",
-        border: `1px solid ${isFull ? "#bbf7d0" : "#fde68a"}`,
-        color: isFull ? "#15803d" : "#b45309",
+        background: isFull ? "var(--success-bg)" : "var(--warning-bg)",
+        border: `1px solid ${isFull ? "var(--success-border)" : "var(--warning-border)"}`,
+        color: isFull ? "var(--success-color)" : "var(--warning-color)",
         fontSize: "0.8rem",
         display: "flex",
         alignItems: "flex-start",
@@ -79,7 +79,7 @@ export default function VerifyProgress({ progress, result, error }) {
 
         <div style={{
           height: "4px",
-          background: "#e4e4e7",
+          background: "var(--bg-muted)",
           borderRadius: "2px",
           overflow: "hidden",
         }}>
