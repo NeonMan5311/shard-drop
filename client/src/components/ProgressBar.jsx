@@ -18,6 +18,7 @@ export default function ProgressBar({ progress, onSaveFile }) {
     totalChunks = 0,
     isComplete = false,
     isSeeder = false,
+    isPaused = false,
     downSpeed = 0,
     upSpeed = 0,
     connectedPeers = 0,
@@ -35,7 +36,7 @@ export default function ProgressBar({ progress, onSaveFile }) {
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
           <span className={`status-dot ${isSeeder || isComplete ? "active" : ""}`} />
           <h3 style={{ fontSize: "0.95rem", fontWeight: 500 }}>
-            {isSeeder ? "Seeding Swarm" : isComplete ? "Download Complete" : "Downloading Chunks"}
+            {isSeeder ? "Seeding Swarm" : isComplete ? "Download Complete" : isPaused ? "Download Paused" : "Downloading Chunks"}
           </h3>
         </div>
 

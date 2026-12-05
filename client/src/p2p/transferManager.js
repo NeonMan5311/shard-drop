@@ -52,6 +52,7 @@ export class TransferManager {
     this.schedulerInterval = null;
     this.speedInterval = null;
     this.isRunning = false;
+    this.isPaused = false;
 
     this.connectionManager = new PeerConnectionManager({
       serverUrl: options.serverUrl,
@@ -302,8 +303,21 @@ export class TransferManager {
     }
   }
 
+  pause() {
+    if (this.isPaused) return;
+    this.isPaused = true;
+    this.emitProgress();
+  }
+
+  resume() {
+    if (!this.isPaused) return;
+    this.isPaused = false;
+    this.scheduleRequests();
+    this.emitProgress();
+  }
+
   scheduleRequests() {
-    if (!this.isRunning || this.chunkStore.isComplete()) return;
+    if (!this.isRunning || this.isPaused || this.chunkStore.isComplete()) return;
 
     const connectedPeerIds = this.connectionManager.getConnectedPeerIds();
     const localBitfield = this.chunkStore.getBitfield();
@@ -364,6 +378,7 @@ export class TransferManager {
       percent,
       isComplete: completedChunks === this.numChunks,
       isSeeder,
+      isPaused: this.isPaused,
       downloadedBytes: this.downloadedBytes,
       uploadedBytes: this.uploadedBytes,
       downSpeed: this.downSpeed,
@@ -409,6 +424,7 @@ export class TransferManager {
 
   destroy() {
     this.isRunning = false;
+    this.isPaused = false;
     clearInterval(this.schedulerInterval);
     clearInterval(this.speedInterval);
     this.connectionManager.destroy();

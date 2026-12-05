@@ -488,3 +488,33 @@ input:focus, textarea:focus {
 .theme-toggle:hover svg {
   transform: rotate(15deg);
 }
+
+/* Circular shockwave view transition for theme toggle */
+@keyframes theme-wave-reveal {
+  from {
+    clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+  animation: theme-wave-reveal 1s ease-in-out both;
+}
+
+.theme-wave-active,
+.theme-wave-active * {
+  transition: none !important;
+}

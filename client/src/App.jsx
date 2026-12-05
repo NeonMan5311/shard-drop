@@ -26,20 +26,6 @@ export default function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </main>
-            <footer style={{
-              borderTop: "1px solid var(--border-light)",
-              padding: "1.25rem 0",
-              textAlign: "center",
-              fontSize: "0.78rem",
-              color: "var(--text-muted)",
-              background: "var(--bg-surface)",
-              transition: "background 200ms ease, border-color 200ms ease",
-            }}>
-              <div className="container" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span>Torrent Swarm • WebRTC P2P Data Mesh</span>
-                <span style={{ color: "var(--text-dim)" }}>Zero Server Storage</span>
-              </div>
-            </footer>
           </div>
         </TransferProvider>
       </BrowserRouter>

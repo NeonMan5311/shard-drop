@@ -4,23 +4,50 @@
 
 const DB_NAME = "p2p_torrent_v2";
 const STORE_NAME = "chunks";
+const SESSION_KEY = "p2p_session_active";
 let dbPromise = null;
+
+function ensureSessionStorage() {
+  if (typeof sessionStorage === "undefined") return Promise.resolve();
+  if (sessionStorage.getItem(SESSION_KEY)) return Promise.resolve();
+
+  sessionStorage.setItem(SESSION_KEY, "1");
+  return new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase(DB_NAME);
+    req.onsuccess = () => resolve();
+    req.onerror = () => resolve();
+    req.onblocked = () => resolve();
+  });
+}
 
 function getDB() {
   if (!dbPromise) {
-    dbPromise = new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, 1);
-      req.onupgradeneeded = (e) => {
-        const db = e.target.result;
-        if (!db.objectStoreNames.contains(STORE_NAME)) {
-          db.createObjectStore(STORE_NAME);
-        }
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
+    dbPromise = ensureSessionStorage().then(
+      () =>
+        new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        })
+    );
   }
   return dbPromise;
+}
+
+export async function clearChunkCache() {
+  const db = await getDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE_NAME, "readwrite");
+    const req = tx.objectStore(STORE_NAME).clear();
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
 }
 
 export class ChunkStore {

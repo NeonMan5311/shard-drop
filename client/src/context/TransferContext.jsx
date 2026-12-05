@@ -20,22 +20,27 @@ export function TransferProvider({ children }) {
     managersRef.current.set(hash, tm);
 
     // Initial state
+    const initialBitfield = tm.chunkStore?.getBitfield?.() || new Array(metadata.numChunks).fill(false);
+    const completedChunks = tm.chunkStore?.getCompletedCount?.() || 0;
+    const isComplete = tm.chunkStore?.isComplete?.() || false;
+    const percent = metadata.numChunks > 0 ? Math.round((completedChunks / metadata.numChunks) * 100) : 0;
+
     setTransfers((prev) => ({
       ...prev,
       [hash]: {
         infoHash: hash,
         metadata,
         progress: {
-          percent: 0,
-          completedChunks: 0,
+          percent,
+          completedChunks,
           totalChunks: metadata.numChunks,
-          isComplete: false,
-          isSeeder: false,
+          isComplete,
+          isSeeder: isComplete,
           downSpeed: 0,
           upSpeed: 0,
           connectedPeers: 0,
         },
-        bitfield: new Array(metadata.numChunks).fill(false),
+        bitfield: initialBitfield,
         peers: [],
       },
     }));
@@ -124,6 +129,16 @@ export function TransferProvider({ children }) {
     return managersRef.current.get(infoHash.toLowerCase()) || null;
   };
 
+  const togglePause = (infoHash) => {
+    const tm = getTransferManager(infoHash);
+    if (!tm) return;
+    if (tm.isPaused) {
+      tm.resume();
+    } else {
+      tm.pause();
+    }
+  };
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -143,6 +158,7 @@ export function TransferProvider({ children }) {
         joinExisting,
         stopTransfer,
         getTransferManager,
+        togglePause,
       }}
     >
       {children}

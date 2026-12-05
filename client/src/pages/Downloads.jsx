@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { useTransfers } from "../context/TransferContext.jsx";
-import { StopCircle, ArrowUpRight, Plus } from "lucide-react";
+import { clearChunkCache } from "../p2p/chunkStore.js";
+import { StopCircle, ArrowUpRight, Plus, Trash2 } from "lucide-react";
 
 function formatSpeed(bytesPerSec) {
   if (!bytesPerSec || bytesPerSec < 0) return "0 KB/s";
@@ -14,6 +15,17 @@ function formatSpeed(bytesPerSec) {
 export default function Downloads() {
   const { transfers, stopTransfer } = useTransfers();
   const transferList = Object.values(transfers);
+  const [cacheCleared, setCacheCleared] = useState(false);
+
+  const handleClearCache = async () => {
+    try {
+      await clearChunkCache();
+      setCacheCleared(true);
+      setTimeout(() => setCacheCleared(false), 2000);
+    } catch (err) {
+      console.error("Failed to clear chunk cache:", err);
+    }
+  };
 
   return (
     <div style={{
@@ -40,10 +52,22 @@ export default function Downloads() {
             </p>
           </div>
 
-          <Link to="/upload" className="btn btn-primary" style={{ fontSize: "0.8rem" }}>
-            <Plus size={14} style={{ marginRight: "2px" }} />
-            Seed
-          </Link>
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <button
+              type="button"
+              onClick={handleClearCache}
+              className="btn"
+              style={{ fontSize: "0.8rem", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+              title="Clear cached chunks in IndexedDB"
+            >
+              <Trash2 size={14} />
+              {cacheCleared ? "Cleared!" : "Clear Cache"}
+            </button>
+            <Link to="/upload" className="btn btn-primary" style={{ fontSize: "0.8rem" }}>
+              <Plus size={14} style={{ marginRight: "2px" }} />
+              Seed
+            </Link>
+          </div>
         </div>
 
         {/* Content */}

@@ -7,12 +7,15 @@ import ProgressBar from "../components/ProgressBar.jsx";
 import ChunkMap from "../components/ChunkMap.jsx";
 import PeerList from "../components/PeerList.jsx";
 import JoinAsPeerButton from "../components/JoinAsPeerButton.jsx";
+import { ChunkStore } from "../p2p/chunkStore.js";
 import {
   FileCode,
   HardDrive,
   Hash,
   Download,
   StopCircle,
+  Pause,
+  Play,
   Copy,
   Check,
   ArrowLeft,
@@ -31,7 +34,7 @@ export default function TorrentDetail() {
   const { infoHash } = useParams();
   const normalizedHash = infoHash?.toLowerCase();
 
-  const { transfers, download, stopTransfer, getTransferManager } = useTransfers();
+  const { transfers, download, stopTransfer, getTransferManager, togglePause } = useTransfers();
   const activeTransfer = transfers[normalizedHash];
 
   const [torrent, setTorrent] = useState(null);
@@ -40,6 +43,21 @@ export default function TorrentDetail() {
   const [isConnecting, setIsConnecting] = useState(false);
   const [error, setError] = useState(null);
   const [copied, setCopied] = useState(false);
+  const [localBitfield, setLocalBitfield] = useState(null);
+
+  useEffect(() => {
+    if (!torrent || activeTransfer) return;
+    let cancelled = false;
+    const store = new ChunkStore(torrent);
+    store.init().then(() => {
+      if (!cancelled) {
+        setLocalBitfield([...store.bitfield]);
+      }
+    }).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [torrent, activeTransfer]);
 
   useEffect(() => {
     async function loadData() {
@@ -262,6 +280,32 @@ export default function TorrentDetail() {
                 <StopCircle size={14} style={{ marginRight: "4px" }} />
                 Leave Swarm
               </button>
+              <button
+                type="button"
+                onClick={() => togglePause(normalizedHash)}
+                disabled={activeTransfer.progress?.isComplete || activeTransfer.progress?.isSeeder}
+                className="btn btn-secondary"
+                style={{
+                  padding: "0.45rem 0.55rem",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  opacity: activeTransfer.progress?.isComplete || activeTransfer.progress?.isSeeder ? 0.45 : 1,
+                  cursor: activeTransfer.progress?.isComplete || activeTransfer.progress?.isSeeder ? "not-allowed" : "pointer",
+                }}
+                title={
+                  activeTransfer.progress?.isSeeder
+                    ? "Seeding (cannot pause download)"
+                    : activeTransfer.progress?.isComplete
+                    ? "Download complete"
+                    : activeTransfer.progress?.isPaused
+                    ? "Resume download"
+                    : "Pause download"
+                }
+                aria-label={activeTransfer.progress?.isPaused ? "Resume download" : "Pause download"}
+              >
+                {activeTransfer.progress?.isPaused ? <Play size={14} /> : <Pause size={14} />}
+              </button>
             </div>
           )}
         </div>
@@ -286,7 +330,7 @@ export default function TorrentDetail() {
         /* If idle, preview chunk count and join option */
         <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
           <ChunkMap
-            bitfield={new Array(torrent.numChunks).fill(false)}
+            bitfield={localBitfield || new Array(torrent.numChunks).fill(false)}
             numChunks={torrent.numChunks}
           />
 
