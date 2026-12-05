@@ -194,11 +194,16 @@ export class TransferManager {
   /**
    * Serve requested frame to remote peer (Upload side)
    */
-  async serveRequest(peerId, chunkIndex, frameIndex) {
-    if (!this.chunkStore.hasChunk(chunkIndex)) return;
+  async serveRequest(peerId, chunkIndex, frameIndex, attempt = 0) {
+    if (!this.isRunning || !this.chunkStore.hasChunk(chunkIndex)) return;
 
-    // Throttle if backpressure buffer is high
+    // Wait briefly for backpressure buffer to drain instead of dropping the frame
     if (this.connectionManager.getBufferedAmount(peerId) > MAX_BUFFERED_AMOUNT) {
+      if (attempt < 25) {
+        setTimeout(() => {
+          this.serveRequest(peerId, chunkIndex, frameIndex, attempt + 1);
+        }, 30);
+      }
       return;
     }
 
@@ -337,7 +342,9 @@ export class TransferManager {
         const thisChunkSize = end - start;
         const totalFrames = Math.ceil(thisChunkSize / FRAME_SIZE);
 
+        const existingFrames = this.incomingFrames.get(chunkIdx);
         for (let f = 0; f < totalFrames; f++) {
+          if (existingFrames?.has(f)) continue;
           const reqMsg = encodeRequest(chunkIdx, f);
           this.connectionManager.send(peerId, reqMsg);
         }
